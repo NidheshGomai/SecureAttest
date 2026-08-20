@@ -2,6 +2,7 @@
 # SecureAttest (ML_part) — Git Ignore Rules
 # ==========================================
 
+memory.md
 # ── Python & Virtual Environments ──────────
 __pycache__/
 *.py[cod]
