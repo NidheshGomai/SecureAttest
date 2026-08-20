@@ -1,0 +1,161 @@
+{
+  "dataset": "WISDM Activity Recognition (51 subjects, 18 activities)",
+  "model": "RandomForestClassifier",
+  "cv_folds": 5,
+  "accuracy": 0.9616,
+  "f1_macro": 0.9602,
+  "confusion_matrix": [
+    [
+      7618,
+      29,
+      168
+    ],
+    [
+      18,
+      25194,
+      429
+    ],
+    [
+      150,
+      1001,
+      12084
+    ]
+  ],
+  "class_names": [
+    "movement",
+    "normal",
+    "tamper"
+  ],
+  "activity_mapping": {
+    "D": "normal",
+    "E": "normal",
+    "F": "normal",
+    "Q": "normal",
+    "H": "normal",
+    "I": "normal",
+    "J": "normal",
+    "K": "normal",
+    "L": "normal",
+    "S": "normal",
+    "A": "movement",
+    "B": "movement",
+    "C": "movement",
+    "M": "tamper",
+    "R": "tamper",
+    "O": "tamper",
+    "P": "tamper",
+    "G": "tamper"
+  },
+  "window_size": 200,
+  "window_step": 100,
+  "top_features": [
+    {
+      "name": "resultant_std",
+      "importance": 0.1009
+    },
+    {
+      "name": "y_iqr",
+      "importance": 0.0664
+    },
+    {
+      "name": "x_iqr",
+      "importance": 0.0538
+    },
+    {
+      "name": "x_std",
+      "importance": 0.0522
+    },
+    {
+      "name": "x_range",
+      "importance": 0.0513
+    },
+    {
+      "name": "resultant_max",
+      "importance": 0.0457
+    },
+    {
+      "name": "z_range",
+      "importance": 0.0437
+    },
+    {
+      "name": "y_range",
+      "importance": 0.042
+    },
+    {
+      "name": "y_std",
+      "importance": 0.0392
+    },
+    {
+      "name": "x_zero_crossings",
+      "importance": 0.0321
+    },
+    {
+      "name": "z_zero_crossings",
+      "importance": 0.0257
+    },
+    {
+      "name": "z_iqr",
+      "importance": 0.0255
+    },
+    {
+      "name": "resultant_mean",
+      "importance": 0.0251
+    },
+    {
+      "name": "y_zero_crossings",
+      "importance": 0.0244
+    },
+    {
+      "name": "z_std",
+      "importance": 0.0224
+    }
+  ],
+  "n_features": 45,
+  "feature_names": [
+    "x_mean",
+    "x_std",
+    "x_min",
+    "x_max",
+    "x_range",
+    "x_median",
+    "x_rms",
+    "x_energy",
+    "x_zero_crossings",
+    "x_abs_mean",
+    "x_p25",
+    "x_p75",
+    "x_iqr",
+    "y_mean",
+    "y_std",
+    "y_min",
+    "y_max",
+    "y_range",
+    "y_median",
+    "y_rms",
+    "y_energy",
+    "y_zero_crossings",
+    "y_abs_mean",
+    "y_p25",
+    "y_p75",
+    "y_iqr",
+    "z_mean",
+    "z_std",
+    "z_min",
+    "z_max",
+    "z_range",
+    "z_median",
+    "z_rms",
+    "z_energy",
+    "z_zero_crossings",
+    "z_abs_mean",
+    "z_p25",
+    "z_p75",
+    "z_iqr",
+    "resultant_mean",
+    "resultant_std",
+    "resultant_max",
+    "xy_corr",
+    "xz_corr",
+    "yz_corr"
+  ]
+}

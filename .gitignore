@@ -1,0 +1,45 @@
+# ==========================================
+# SecureAttest (ML_part) — Git Ignore Rules
+# ==========================================
+
+# ── Python & Virtual Environments ──────────
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# ── Databases & WAL files ─────────────────
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite3
+events.db
+
+# ── Large Datasets & Archives (>100MB GitHub limit) ──
+*.zip
+*.z01
+*.z02
+datasets/wisdm-dataset.zip
+datasets/wisdm-dataset-extracted/
+datasets/Network Intrusion dataset(CIC-IDS- 2017)/data.csv
+
+# ── Audio Generation Output & Media ────────
+output_audio/
+*.wav
+
+# ── OS & Editor Artifacts ─────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

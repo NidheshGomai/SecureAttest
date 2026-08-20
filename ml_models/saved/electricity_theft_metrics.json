@@ -1,0 +1,107 @@
+{
+  "dataset": "SGCC Electricity Theft (42,372 customers)",
+  "model": "GradientBoostingClassifier",
+  "cv_folds": 5,
+  "accuracy": 0.9196,
+  "precision": 0.6296,
+  "recall": 0.1411,
+  "f1_score": 0.2305,
+  "confusion_matrix": [
+    [
+      38457,
+      300
+    ],
+    [
+      3105,
+      510
+    ]
+  ],
+  "top_features": [
+    {
+      "name": "monthly_mean_std",
+      "importance": 0.1228
+    },
+    {
+      "name": "monthly_trend_slope",
+      "importance": 0.1041
+    },
+    {
+      "name": "valid_days",
+      "importance": 0.0636
+    },
+    {
+      "name": "max_consecutive_zero",
+      "importance": 0.0585
+    },
+    {
+      "name": "missing_ratio",
+      "importance": 0.0545
+    },
+    {
+      "name": "iqr",
+      "importance": 0.05
+    },
+    {
+      "name": "diff_mean",
+      "importance": 0.048
+    },
+    {
+      "name": "diff_std",
+      "importance": 0.0463
+    },
+    {
+      "name": "cv",
+      "importance": 0.0432
+    },
+    {
+      "name": "p10",
+      "importance": 0.0403
+    },
+    {
+      "name": "zero_ratio",
+      "importance": 0.04
+    },
+    {
+      "name": "kurtosis",
+      "importance": 0.0359
+    },
+    {
+      "name": "monthly_mean_range",
+      "importance": 0.0325
+    },
+    {
+      "name": "range",
+      "importance": 0.0316
+    },
+    {
+      "name": "skew",
+      "importance": 0.0291
+    }
+  ],
+  "n_features": 23,
+  "feature_names": [
+    "mean",
+    "std",
+    "min",
+    "max",
+    "range",
+    "median",
+    "skew",
+    "kurtosis",
+    "missing_ratio",
+    "valid_days",
+    "cv",
+    "iqr",
+    "zero_ratio",
+    "max_consecutive_zero",
+    "diff_mean",
+    "diff_std",
+    "diff_max",
+    "monthly_mean_std",
+    "monthly_mean_range",
+    "monthly_trend_slope",
+    "p10",
+    "p90",
+    "p90_p10_ratio"
+  ]
+}
