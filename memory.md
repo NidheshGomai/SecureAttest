@@ -11,6 +11,7 @@
 **SecureAttest** is a retrofit tamper-attestation module for weighing/measuring instruments
 (fuel dispensers, electricity meters, water meters, fare meters). Built for **Smart India
 Hackathon 2026** (internal round) by Team **Heisenbugs** from **KJSCE**.
+**GitHub Repo**: [https://github.com/NidheshGomai/SecureAttest](https://github.com/NidheshGomai/SecureAttest)
 
 **Core idea**: A small external module that attaches to any measuring device, detects physical
 and digital tampering in real time, classifies the exact type of attack (not just yes/no),
