@@ -1,0 +1,123 @@
+{
+  "validation_accuracy": 0.9320905459387483,
+  "test_accuracy": 0.9258750857927248,
+  "classification_report": {
+    "Normal Operation": {
+      "precision": 0.9228395061728395,
+      "recall": 0.8328690807799443,
+      "f1-score": 0.8755490483162518,
+      "support": 359.0
+    },
+    "Enclosure Breach": {
+      "precision": 0.896969696969697,
+      "recall": 0.9426751592356688,
+      "f1-score": 0.9192546583850931,
+      "support": 157.0
+    },
+    "Rogue Component / Electrical Tampering": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 390.0
+    },
+    "Unauthorized Movement": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 107.0
+    },
+    "Firmware Tampering": {
+      "precision": 0.9271137026239067,
+      "recall": 0.9085714285714286,
+      "f1-score": 0.9177489177489178,
+      "support": 350.0
+    },
+    "Unauthorized Wireless Signal": {
+      "precision": 0.6796875,
+      "recall": 0.925531914893617,
+      "f1-score": 0.7837837837837838,
+      "support": 94.0
+    },
+    "accuracy": 0.9258750857927248,
+    "macro avg": {
+      "precision": 0.9044350676277405,
+      "recall": 0.9349412639134432,
+      "f1-score": 0.9160560680390079,
+      "support": 1457.0
+    },
+    "weighted avg": {
+      "precision": 0.9317117680567325,
+      "recall": 0.9258750857927248,
+      "f1-score": 0.9269271699380857,
+      "support": 1457.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      299,
+      13,
+      0,
+      0,
+      22,
+      25
+    ],
+    [
+      5,
+      148,
+      0,
+      0,
+      2,
+      2
+    ],
+    [
+      0,
+      0,
+      390,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      107,
+      0,
+      0
+    ],
+    [
+      15,
+      3,
+      0,
+      0,
+      318,
+      14
+    ],
+    [
+      5,
+      1,
+      0,
+      0,
+      1,
+      87
+    ]
+  ],
+  "class_labels": [
+    "Normal Operation",
+    "Enclosure Breach",
+    "Rogue Component / Electrical Tampering",
+    "Unauthorized Movement",
+    "Firmware Tampering",
+    "Unauthorized Wireless Signal"
+  ],
+  "feature_importance": {
+    "current_ma": 0.0828,
+    "voltage_v": 0.1021,
+    "imu_accel_delta": 0.2219,
+    "imu_gyro_delta": 0.1643,
+    "temperature_c": 0.0132,
+    "reed_switch": 0.1213,
+    "hash_ok": 0.1433,
+    "rf_flag": 0.1511
+  }
+}

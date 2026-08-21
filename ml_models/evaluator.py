@@ -31,7 +31,8 @@ class MLEvaluator:
 
         self.theft_model = None
         self.theft_scaler = None
-        self.theft_metrics = None
+        self.synthetic_model = None
+        self.synthetic_metrics = None
 
         self._load_models()
 
@@ -62,6 +63,17 @@ class MLEvaluator:
             except Exception as e:
                 logger.warning("Could not load Electricity Theft model: %s", e)
 
+        # Load Synthetic Tamper model
+        synthetic_model_path = self.saved_dir / "synthetic_tamper_model.joblib"
+        if synthetic_model_path.exists():
+            try:
+                self.synthetic_model = joblib.load(synthetic_model_path)
+                with open(self.saved_dir / "synthetic_tamper_metrics.json") as f:
+                    self.synthetic_metrics = json.load(f)
+                logger.info("Loaded Synthetic Tamper Model (Accuracy: %.1f%%)", self.synthetic_metrics["test_accuracy"] * 100)
+            except Exception as e:
+                logger.warning("Could not load Synthetic Tamper model: %s", e)
+
     @property
     def is_imu_available(self) -> bool:
         return self.imu_model is not None
@@ -69,6 +81,53 @@ class MLEvaluator:
     @property
     def is_theft_available(self) -> bool:
         return self.theft_model is not None
+
+    @property
+    def is_synthetic_available(self) -> bool:
+        return self.synthetic_model is not None
+
+    def predict_reading_synthetic(self, reading_dict: dict) -> dict:
+        """Predict tamper category for a single sensor reading using the synthetic ML model.
+
+        Args:
+            reading_dict: Dict with keys: current_ma, voltage_v, imu_accel_delta, imu_gyro_delta,
+                          temperature_c, reed_switch, hash_ok, rf_flag
+
+        Returns:
+            Dict with prediction label, attack_type_id, and confidence.
+        """
+        if not self.is_synthetic_available:
+            raise ValueError("Synthetic Tamper Model is not loaded")
+
+        features = [
+            "current_ma", "voltage_v", "imu_accel_delta", "imu_gyro_delta",
+            "temperature_c", "reed_switch", "hash_ok", "rf_flag"
+        ]
+        # Build feature vector
+        row = [
+            reading_dict.get("current_ma", 200.0),
+            reading_dict.get("voltage_v", 5.0),
+            reading_dict.get("imu_accel_g", reading_dict.get("imu_accel_delta", 0.02)),
+            reading_dict.get("imu_gyro_dps", reading_dict.get("imu_gyro_delta", 0.02)),
+            reading_dict.get("temperature_c", 28.0) if reading_dict.get("temperature_c") is not None else 28.0,
+            1 if reading_dict.get("reed_switch", True) else 0,
+            1 if reading_dict.get("hash_ok", True) else 0,
+            1 if reading_dict.get("rf_flag", False) else 0,
+        ]
+
+        df_row = pd.DataFrame([row], columns=features)
+        pred_id = int(self.synthetic_model.predict(df_row)[0])
+        probs = self.synthetic_model.predict_proba(df_row)[0]
+
+        class_labels = self.synthetic_metrics["class_labels"]
+        label_name = class_labels[pred_id] if pred_id < len(class_labels) else f"Class {pred_id}"
+        confidence = int(np.max(probs) * 100)
+
+        return {
+            "attack_type_id": pred_id,
+            "prediction": label_name,
+            "confidence": confidence,
+        }
 
     def predict_imu_window(self, window_data: np.ndarray) -> dict:
         """Predict tamper state from a window of IMU xyz readings.

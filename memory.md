@@ -57,6 +57,15 @@ and reports through a **dual-visibility system**:
   - **Accuracy**: **92.0%**
 - **Categories**: Normal Usage, Electricity Theft / Meter Fraud
 
+### Model 3: Synthetic Tamper Classifier (`synthetic_tamper_model.joblib`)
+- **Dataset**: SecureAttest Episode-Based Synthetic Dataset (9,918 sensor readings, 360 episodes across 6 classes)
+- **Model**: Random Forest Classifier
+- **Features**: 8 sensor features (current, voltage, IMU accel/gyro deltas, temp, reed switch, hash_ok, rf_flag) with 6% sensor flag noise
+- **Performance**:
+  - **Test Accuracy**: **92.6%**
+  - **Validation Accuracy**: **93.2%**
+- **Categories**: 6 classes (Normal, Enclosure Breach, Rogue Component, Movement, Firmware, Wireless Signal)
+
 ---
 
 ## 4. Architecture

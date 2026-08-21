@@ -1,0 +1,170 @@
+{
+  "sample_interval_sec": 0.2,
+  "n_episodes_per_class": 60,
+  "episode_len_range": [
+    15,
+    40
+  ],
+  "classes": {
+    "0": {
+      "name": "Normal Operation",
+      "current_ma": {
+        "mean": 200,
+        "std": 5
+      },
+      "voltage_v": {
+        "mean": 5.0,
+        "std": 0.03
+      },
+      "imu_accel_delta": {
+        "mean": 0.02,
+        "std": 0.01
+      },
+      "imu_gyro_delta": {
+        "mean": 0.02,
+        "std": 0.01
+      },
+      "temperature_c": {
+        "mean": 28,
+        "std": 0.5
+      },
+      "reed_switch": 0.0,
+      "hash_ok": 1.0,
+      "rf_flag": 0.0
+    },
+    "1": {
+      "name": "Enclosure Breach",
+      "current_ma": {
+        "mean": 200,
+        "std": 5
+      },
+      "voltage_v": {
+        "mean": 5.0,
+        "std": 0.03
+      },
+      "imu_accel_delta": {
+        "mean": 0.05,
+        "std": 0.02
+      },
+      "imu_gyro_delta": {
+        "mean": 0.03,
+        "std": 0.01
+      },
+      "temperature_c": {
+        "mean": 28,
+        "std": 0.5
+      },
+      "reed_switch": 1.0,
+      "hash_ok": 1.0,
+      "rf_flag": 0.0
+    },
+    "2": {
+      "name": "Rogue Component / Electrical Tampering",
+      "current_ma": {
+        "mean": 250,
+        "std": 8
+      },
+      "voltage_v": {
+        "mean": 5.15,
+        "std": 0.05
+      },
+      "imu_accel_delta": {
+        "mean": 0.35,
+        "std": 0.08
+      },
+      "imu_gyro_delta": {
+        "mean": 0.05,
+        "std": 0.02
+      },
+      "temperature_c": {
+        "mean": 28.5,
+        "std": 0.5
+      },
+      "reed_switch": 0.0,
+      "hash_ok": 1.0,
+      "rf_flag": 0.0,
+      "correlated_pair": [
+        "current_ma",
+        "imu_accel_delta"
+      ]
+    },
+    "3": {
+      "name": "Unauthorized Movement",
+      "current_ma": {
+        "mean": 202,
+        "std": 5
+      },
+      "voltage_v": {
+        "mean": 5.0,
+        "std": 0.03
+      },
+      "imu_accel_delta": {
+        "mean": 0.45,
+        "std": 0.1
+      },
+      "imu_gyro_delta": {
+        "mean": 0.4,
+        "std": 0.1
+      },
+      "temperature_c": {
+        "mean": 28,
+        "std": 0.5
+      },
+      "reed_switch": 0.0,
+      "hash_ok": 1.0,
+      "rf_flag": 0.0
+    },
+    "4": {
+      "name": "Firmware Tampering",
+      "current_ma": {
+        "mean": 205,
+        "std": 6
+      },
+      "voltage_v": {
+        "mean": 5.0,
+        "std": 0.03
+      },
+      "imu_accel_delta": {
+        "mean": 0.02,
+        "std": 0.01
+      },
+      "imu_gyro_delta": {
+        "mean": 0.02,
+        "std": 0.01
+      },
+      "temperature_c": {
+        "mean": 28,
+        "std": 0.5
+      },
+      "reed_switch": 0.0,
+      "hash_ok": 0.0,
+      "rf_flag": 0.0
+    },
+    "5": {
+      "name": "Unauthorized Wireless Signal",
+      "current_ma": {
+        "mean": 201,
+        "std": 5
+      },
+      "voltage_v": {
+        "mean": 5.0,
+        "std": 0.03
+      },
+      "imu_accel_delta": {
+        "mean": 0.02,
+        "std": 0.01
+      },
+      "imu_gyro_delta": {
+        "mean": 0.02,
+        "std": 0.01
+      },
+      "temperature_c": {
+        "mean": 28,
+        "std": 0.5
+      },
+      "reed_switch": 0.0,
+      "hash_ok": 1.0,
+      "rf_flag": 1.0
+    }
+  }
+}
