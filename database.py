@@ -237,6 +237,65 @@ class Database:
             "attack_type_counts": {row["attack_type"]: row["cnt"] for row in attack_types},
         }
 
+    # ─────────────────────────────────────────────
+    #  Baseline Configuration Storage
+    # ─────────────────────────────────────────────
+    def save_baseline(self, device_id: str, baseline_dict: dict) -> None:
+        """Save or update a learned baseline configuration for a device.
+
+        Args:
+            device_id: Unique device identifier.
+            baseline_dict: Dict containing learned thresholds and statistics.
+        """
+        conn = self._get_conn()
+        conn.execute(
+            """
+            INSERT INTO baselines (device_id, baseline_json, updated_at)
+            VALUES (?, ?, datetime('now'))
+            ON CONFLICT(device_id) DO UPDATE SET
+                baseline_json = excluded.baseline_json,
+                updated_at = datetime('now')
+            """,
+            (device_id, json.dumps(baseline_dict)),
+        )
+        conn.commit()
+        logger.info("Saved learned baseline to SQLite for device: %s", device_id)
+
+    def get_baseline(self, device_id: str) -> Optional[dict]:
+        """Load a learned baseline configuration for a device.
+
+        Args:
+            device_id: Device identifier.
+
+        Returns:
+            Dict containing learned baseline, or None if not found.
+        """
+        conn = self._get_conn()
+        row = conn.execute(
+            "SELECT baseline_json FROM baselines WHERE device_id = ?",
+            (device_id,),
+        ).fetchone()
+        if row:
+            try:
+                return json.loads(row["baseline_json"])
+            except Exception as e:
+                logger.error("Error parsing baseline JSON for %s: %s", device_id, e)
+        return None
+
+    def delete_baseline(self, device_id: str) -> bool:
+        """Delete a custom baseline for a device.
+
+        Args:
+            device_id: Device identifier.
+
+        Returns:
+            True if deleted, False if not found.
+        """
+        conn = self._get_conn()
+        cursor = conn.execute("DELETE FROM baselines WHERE device_id = ?", (device_id,))
+        conn.commit()
+        return cursor.rowcount > 0
+
     def close(self) -> None:
         """Close the thread-local connection."""
         if hasattr(self._local, "conn") and self._local.conn:

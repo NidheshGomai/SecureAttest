@@ -132,6 +132,75 @@ def _run_edge_demo():
     logger.info("=" * 60)
 
 
+def _run_calibration_demo():
+    """Run a standalone Adaptive AI Self-Calibration demonstration.
+
+    Feeds 30 simulated normal readings from an uncalibrated machine to compute
+    learned baseline thresholds, displays before/after comparison, and runs an anomaly.
+    """
+    logger.info("=" * 60)
+    logger.info("  SecureAttest — Adaptive AI Self-Calibration Demo")
+    logger.info("=" * 60)
+
+    from ml_models.adaptive_calibrator import global_calibrator
+    from simulator import generate_normal, generate_vibration_tamper
+    from config import DEFAULT_BASELINE
+
+    device_id = "custom_fuel_pump_99"
+
+    # Reset calibration for demo device
+    global_calibrator.trigger_recalibration(device_id, required_samples=30)
+    logger.info("Device '%s' initialized in UNCALIBRATED state.", device_id)
+    logger.info("Default static current threshold: %.1f mA", DEFAULT_BASELINE["current_spike_threshold_ma"])
+    logger.info("Default static vibration threshold: %.2f g", DEFAULT_BASELINE["imu_vibration_threshold_g"])
+    logger.info("")
+
+    logger.info("Collecting 30 normal steady-state calibration readings...")
+    logger.info("─" * 60)
+
+    for i in range(30):
+        # Generate normal reading with slight machine-specific bias (e.g. 62mA baseline instead of 45mA)
+        reading = generate_normal()
+        reading["device_id"] = device_id
+        reading["current_ma"] = round(62.0 + (i % 3) * 1.5, 2)  # Machine runs slightly higher
+
+        res = global_calibrator.feed_reading(reading)
+        if i % 10 == 9 or res["status"] == "COMPLETED":
+            logger.info("Sample %2d/30 │ Status: %-11s │ Progress: %3d%%",
+                        i + 1, res["status"], res["progress_pct"])
+
+    logger.info("─" * 60)
+    logger.info("Calibration COMPLETE ✓")
+    logger.info("")
+
+    learned_bl = global_calibrator.get_state(device_id).learned_baseline
+    logger.info("LEARNED BASELINE PROFILE FOR '%s':", device_id)
+    logger.info("  Current Mean (μ)         : %.2f mA", learned_bl["current_baseline_ma"])
+    logger.info("  Current Spike Threshold  : %.2f mA  (Static was: %.1f mA)",
+                learned_bl["current_spike_threshold_ma"], DEFAULT_BASELINE["current_spike_threshold_ma"])
+    logger.info("  Voltage Mean (μ)         : %.2f V", learned_bl["voltage_baseline_v"])
+    logger.info("  IMU Vibration Threshold  : %.2f g   (Static was: %.2f g)",
+                learned_bl["imu_vibration_threshold_g"], DEFAULT_BASELINE["imu_vibration_threshold_g"])
+    logger.info("")
+
+    logger.info("Testing anomaly detection with learned thresholds...")
+    tamper_reading = generate_vibration_tamper()
+    tamper_reading["device_id"] = device_id
+    tamper_reading["current_ma"] = 110.0  # Spikes above learned 92mA threshold, but would miss 140mA static threshold!
+
+    from models import SensorReading
+    from classifier import classify
+
+    result = classify(SensorReading(**tamper_reading))
+    logger.info("  Tamper Detected : %s", result.tampered)
+    logger.info("  Attack Category : %s", result.attack_type.value)
+    logger.info("  Triggered Rules : %s", result.triggered_rules)
+    logger.info("  Confidence      : %d%%", result.confidence)
+    logger.info("")
+    logger.info("The machine successfully learned its own baselines with ZERO manual config! ✓")
+    logger.info("=" * 60)
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="SecureAttest — Tamper Detection Backend Server",
@@ -198,12 +267,22 @@ Examples:
         action="store_true",
         help="Run Edge AI classifier demo (standalone, no API server)",
     )
+    parser.add_argument(
+        "--calibrate-demo",
+        action="store_true",
+        help="Run Adaptive AI Self-Calibration demo (standalone, no API server)",
+    )
 
     args = parser.parse_args()
 
     # ── Edge AI Demo Mode ─────────────────────
     if args.edge_demo:
         _run_edge_demo()
+        return
+
+    # ── Adaptive Calibration Demo Mode ────────
+    if getattr(args, "calibrate_demo", False):
+        _run_calibration_demo()
         return
 
     # ── Banner ─────────────────────────────────

@@ -58,8 +58,23 @@ class SerialReader:
             logger.error("Failed to parse sensor reading: %s — line: %s", e, line[:100])
             return
 
-        # Classify the reading
+        # Feed reading into Adaptive AI Self-Calibrator
+        try:
+            from ml_models.adaptive_calibrator import global_calibrator
+            global_calibrator.feed_reading(data, db=self.db)
+        except Exception as e:
+            logger.debug("Calibrator feed error: %s", e)
+
+        # Classify the reading using active learned or static baseline
         result = classify(reading)
+
+        # If operation is PASSED (non-tampered), update baseline via EMA drift adaptation
+        if not result.tampered:
+            try:
+                from ml_models.adaptive_calibrator import global_calibrator
+                global_calibrator.update_online_ema(data, db=self.db)
+            except Exception as e:
+                logger.debug("EMA update error: %s", e)
 
         # Store in database
         self.db.insert_event(result)

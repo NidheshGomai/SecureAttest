@@ -80,11 +80,40 @@ DEVICE_BASELINES: dict[str, dict] = {
 }
 
 
-def get_baseline(device_id: str) -> dict:
+def get_baseline(device_id: str, db=None) -> dict:
     """Get the baseline configuration for a device.
 
-    Falls back to DEFAULT_BASELINE if the device_id is not explicitly configured.
+    Priority order:
+      1. In-memory AdaptiveCalibrator learned baseline (if CALIBRATED)
+      2. SQLite database 'baselines' table (if saved)
+      3. Explicit DEVICE_BASELINES override from config.py
+      4. Fallback DEFAULT_BASELINE
     """
+    # 1. Check in-memory adaptive calibrator
+    try:
+        from ml_models.adaptive_calibrator import global_calibrator
+        dev_state = global_calibrator.get_state(device_id)
+        if dev_state.learned_baseline:
+            return dev_state.learned_baseline
+    except Exception:
+        pass
+
+    # 2. Check SQLite database if db instance provided
+    if db:
+        try:
+            saved_bl = db.get_baseline(device_id)
+            if saved_bl:
+                # Cache in calibrator for fast future lookups
+                try:
+                    from ml_models.adaptive_calibrator import global_calibrator
+                    global_calibrator.set_learned_baseline(device_id, saved_bl)
+                except Exception:
+                    pass
+                return saved_bl
+        except Exception:
+            pass
+
+    # 3. Fallback to explicit DEVICE_BASELINES or DEFAULT_BASELINE
     return DEVICE_BASELINES.get(device_id, DEFAULT_BASELINE)
 
 

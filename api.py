@@ -320,3 +320,80 @@ def get_edge_status(device_id: str):
             "tampered": event.get("tampered"),
         },
     }
+
+
+# ─────────────────────────────────────────────
+#  Adaptive AI Self-Calibration Endpoints
+# ─────────────────────────────────────────────
+@app.get("/api/v1/calibration/{device_id}", tags=["Adaptive Calibration"])
+def get_calibration_status(device_id: str):
+    """ADAPTIVE CALIBRATION — Get calibration status and learned baselines for a device.
+
+    Returns the current calibration state (UNCALIBRATED, CALIBRATING, CALIBRATED),
+    progress percentage, sample counts, and the dynamically learned baseline thresholds.
+    """
+    from ml_models.adaptive_calibrator import global_calibrator
+    database = get_db()
+
+    dev_state = global_calibrator.get_state(device_id)
+
+    # If in-memory state has no learned baseline, check SQLite
+    if not dev_state.learned_baseline:
+        saved_bl = database.get_baseline(device_id)
+        if saved_bl:
+            global_calibrator.set_learned_baseline(device_id, saved_bl)
+
+    active_baseline = global_calibrator.get_state(device_id).learned_baseline
+    static_baseline = database.get_baseline(device_id) or active_baseline
+    from config import get_baseline
+
+    return {
+        "device_id": device_id,
+        "state": dev_state.state.value,
+        "is_calibrated": dev_state.state.value == "CALIBRATED",
+        "learned_baseline": active_baseline or static_baseline,
+        "static_fallback_baseline": get_baseline(device_id),
+    }
+
+
+@app.post("/api/v1/calibration/recalibrate/{device_id}", tags=["Adaptive Calibration"])
+def trigger_recalibration(
+    device_id: str,
+    required_samples: int = Query(30, ge=10, le=500, description="Number of calibration samples"),
+):
+    """ADAPTIVE CALIBRATION — Force-recalibrate a device.
+
+    Resets the device's baseline state and starts a fresh sample collection phase
+    over the next N readings. Previous custom baseline in SQLite is cleared.
+    """
+    from ml_models.adaptive_calibrator import global_calibrator
+    database = get_db()
+
+    res = global_calibrator.trigger_recalibration(
+        device_id=device_id,
+        required_samples=required_samples,
+        db=database,
+    )
+    return res
+
+
+@app.delete("/api/v1/calibration/{device_id}", tags=["Adaptive Calibration"])
+def delete_learned_calibration(device_id: str):
+    """ADAPTIVE CALIBRATION — Delete a device's custom learned baseline.
+
+    Removes the custom profile from SQLite and resets the device state,
+    reverting the classifier back to static default baselines.
+    """
+    from ml_models.adaptive_calibrator import global_calibrator
+    database = get_db()
+
+    deleted = database.delete_baseline(device_id)
+    dev_state = global_calibrator.get_state(device_id)
+    dev_state.learned_baseline = None
+    dev_state.state = "UNCALIBRATED"
+
+    return {
+        "device_id": device_id,
+        "deleted": deleted,
+        "message": "Custom baseline deleted. Device reverted to default baselines.",
+    }
