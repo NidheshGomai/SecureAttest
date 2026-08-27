@@ -233,3 +233,66 @@ class TestEdgeCases:
         result = classify(reading)
         assert result.tampered is True
         assert result.device_id == "unknown_device_999"
+
+
+# ─────────────────────────────────────────────
+#  Edge AI Classifier Tests
+# ─────────────────────────────────────────────
+class TestEdgeClassifier:
+    """Tests for the lightweight Edge AI classifier."""
+
+    @pytest.fixture(autouse=True)
+    def _load_edge(self):
+        """Load the edge classifier, skip if not exported yet."""
+        try:
+            from ml_models.edge_classifier import EdgeClassifier
+            self.edge = EdgeClassifier()
+            if not self.edge.loaded:
+                pytest.skip("Edge tree not exported yet (run export_edge_model.py)")
+        except ImportError:
+            pytest.skip("Edge classifier module not available")
+
+    def test_edge_classifier_returns_valid_result(self):
+        """Edge classifier returns all expected keys."""
+        reading = {
+            "current_ma": 45.0, "voltage_v": 5.0, "imu_accel_g": 0.05,
+            "imu_gyro_dps": 1.0, "temperature_c": 30.0,
+            "reed_switch": True, "hash_ok": True, "rf_flag": False,
+        }
+        result = self.edge.classify_reading(reading)
+        assert "class_id" in result
+        assert "class_name" in result
+        assert "confidence" in result
+        assert "is_tampered" in result
+        assert "inference_time_us" in result
+        assert "offline_capable" in result
+        assert result["offline_capable"] is True
+
+    def test_edge_classifier_detects_tamper(self):
+        """Edge classifier detects at least one type of tamper."""
+        # Rogue component: high current + high vibration
+        tamper_reading = {
+            "current_ma": 220.0, "voltage_v": 4.6, "imu_accel_g": 1.2,
+            "imu_gyro_dps": 5.0, "temperature_c": 31.0,
+            "reed_switch": True, "hash_ok": True, "rf_flag": False,
+        }
+        result = self.edge.classify_reading(tamper_reading)
+        assert result["is_tampered"] is True
+        assert result["class_id"] != 0
+
+    def test_edge_classifier_inference_speed(self):
+        """Edge classifier inference completes in sub-millisecond time."""
+        import numpy as np
+        features = np.array([45.0, 5.0, 0.05, 1.0, 30.0, 1.0, 1.0, 0.0], dtype=np.float32)
+        result = self.edge.classify_raw(features)
+        # Must be under 1000 microseconds (1 millisecond)
+        assert result["inference_time_us"] < 1000.0, \
+            f"Inference took {result['inference_time_us']} µs, expected < 1000 µs"
+
+    def test_edge_classifier_benchmark(self):
+        """Edge classifier benchmark shows sub-millisecond mean latency."""
+        bench = self.edge.benchmark(n_iterations=1000)
+        assert bench["mean_us"] < 1000.0, \
+            f"Mean latency {bench['mean_us']} µs exceeds 1ms threshold"
+        assert bench["median_us"] < 1000.0
+        assert bench["iterations"] == 1000

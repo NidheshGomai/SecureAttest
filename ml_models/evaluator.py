@@ -34,6 +34,8 @@ class MLEvaluator:
         self.synthetic_model = None
         self.synthetic_metrics = None
 
+        self.edge_classifier = None
+
         self._load_models()
 
     def _load_models(self):
@@ -74,6 +76,17 @@ class MLEvaluator:
             except Exception as e:
                 logger.warning("Could not load Synthetic Tamper model: %s", e)
 
+        # Load Edge AI Classifier (lightweight decision tree for on-device inference)
+        try:
+            from ml_models.edge_classifier import EdgeClassifier
+            edge = EdgeClassifier(tree_path=self.saved_dir / "edge_tree.json")
+            if edge.loaded:
+                self.edge_classifier = edge
+                logger.info("Loaded Edge AI Classifier (Accuracy: %.1f%%, Depth: %d)",
+                            edge.tree_accuracy * 100, edge.tree_depth)
+        except Exception as e:
+            logger.warning("Could not load Edge AI Classifier: %s", e)
+
     @property
     def is_imu_available(self) -> bool:
         return self.imu_model is not None
@@ -85,6 +98,27 @@ class MLEvaluator:
     @property
     def is_synthetic_available(self) -> bool:
         return self.synthetic_model is not None
+
+    @property
+    def is_edge_available(self) -> bool:
+        return self.edge_classifier is not None
+
+    def predict_edge(self, reading_dict: dict) -> dict:
+        """Predict tamper category using the Edge AI classifier.
+
+        This mirrors the on-device ESP32 inference — a single decision tree
+        with sub-millisecond latency and no heavy dependencies.
+
+        Args:
+            reading_dict: Dict with sensor reading keys (current_ma, voltage_v, etc.)
+
+        Returns:
+            Dict with class_id, class_name, confidence, inference_time_us,
+            is_tampered, and offline_capable flags.
+        """
+        if not self.is_edge_available:
+            raise ValueError("Edge AI Classifier is not loaded (run export_edge_model.py first)")
+        return self.edge_classifier.classify_reading(reading_dict)
 
     def predict_reading_synthetic(self, reading_dict: dict) -> dict:
         """Predict tamper category for a single sensor reading using the synthetic ML model.

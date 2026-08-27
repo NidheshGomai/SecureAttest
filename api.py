@@ -238,3 +238,85 @@ def inject_reading(reading: SensorReading):
         "event_id": event_id,
         "classification": result.model_dump(),
     }
+
+
+# ─────────────────────────────────────────────
+#  Edge AI endpoints
+# ─────────────────────────────────────────────
+@app.post("/api/v1/edge/classify", tags=["Edge AI"])
+def edge_classify_reading(reading: SensorReading):
+    """EDGE AI — Classify a sensor reading using the lightweight on-device model.
+
+    Runs the exported decision tree (same logic as edge_model.h on ESP32)
+    and returns the classification result with sub-millisecond inference time.
+    Use this to demonstrate Edge AI capability from the API.
+    """
+    try:
+        from ml_models.evaluator import MLEvaluator
+        evaluator = MLEvaluator()
+    except Exception:
+        raise HTTPException(status_code=503, detail="ML models not available")
+
+    if not evaluator.is_edge_available:
+        raise HTTPException(
+            status_code=503,
+            detail="Edge AI classifier not loaded. Run: python ml_models/export_edge_model.py"
+        )
+
+    reading_dict = reading.model_dump()
+    edge_result = evaluator.predict_edge(reading_dict)
+
+    # Also run the full classifier for comparison
+    full_result = classify(reading)
+
+    return {
+        "edge_ai": edge_result,
+        "full_classifier": {
+            "attack_type": full_result.attack_type.value,
+            "confidence": full_result.confidence,
+            "tampered": full_result.tampered,
+        },
+        "agreement": (
+            edge_result["is_tampered"] == full_result.tampered
+        ),
+    }
+
+
+@app.get("/api/v1/edge/{device_id}", tags=["Edge AI"])
+def get_edge_status(device_id: str):
+    """EDGE AI — Get the Edge AI classification for the latest reading of a device.
+
+    Returns what the on-device ESP32 edge classifier would produce,
+    including inference time in microseconds and offline capability flag.
+    """
+    database = get_db()
+    event = database.get_latest_status(device_id)
+    if not event:
+        raise HTTPException(status_code=404, detail=f"No events found for device: {device_id}")
+
+    try:
+        from ml_models.evaluator import MLEvaluator
+        evaluator = MLEvaluator()
+    except Exception:
+        raise HTTPException(status_code=503, detail="ML models not available")
+
+    if not evaluator.is_edge_available:
+        raise HTTPException(
+            status_code=503,
+            detail="Edge AI classifier not loaded. Run: python ml_models/export_edge_model.py"
+        )
+
+    # Run edge classifier on the raw signals from the latest event
+    raw_signals = event.get("raw_signals", {})
+    edge_result = evaluator.predict_edge(raw_signals)
+
+    return {
+        "device_id": device_id,
+        "timestamp": event.get("timestamp"),
+        "edge_ai": edge_result,
+        "backend_classification": {
+            "attack_type": event.get("attack_type"),
+            "confidence": event.get("confidence"),
+            "tampered": event.get("tampered"),
+        },
+    }

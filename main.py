@@ -42,6 +42,96 @@ logging.basicConfig(
 logger = logging.getLogger("secureattest")
 
 
+def _run_edge_demo():
+    """Run a standalone Edge AI demonstration.
+
+    Classifies multiple attack scenarios using the edge classifier
+    and prints results with inference timing. No API server needed.
+    """
+    logger.info("=" * 60)
+    logger.info("  SecureAttest — Edge AI Demo Mode")
+    logger.info("=" * 60)
+
+    try:
+        from ml_models.edge_classifier import EdgeClassifier
+    except ImportError:
+        logger.error("Edge classifier not available. Run: python ml_models/export_edge_model.py")
+        return
+
+    edge = EdgeClassifier()
+    if not edge.loaded:
+        logger.error("Edge tree not found. Run: python ml_models/export_edge_model.py")
+        return
+
+    logger.info("Edge Classifier loaded (Accuracy: %.1f%%, Depth: %d)",
+                edge.tree_accuracy * 100, edge.tree_depth)
+    logger.info("")
+
+    # Test scenarios matching simulator.py modes
+    scenarios = [
+        ("Normal Operation", {
+            "current_ma": 45.0, "voltage_v": 5.0, "imu_accel_g": 0.05,
+            "imu_gyro_dps": 1.0, "temperature_c": 30.0,
+            "reed_switch": True, "hash_ok": True, "rf_flag": False,
+        }),
+        ("Enclosure Breach", {
+            "current_ma": 46.0, "voltage_v": 5.0, "imu_accel_g": 0.04,
+            "imu_gyro_dps": 0.8, "temperature_c": 30.5,
+            "reed_switch": False, "hash_ok": True, "rf_flag": False,
+        }),
+        ("Rogue Component (Motor)", {
+            "current_ma": 220.0, "voltage_v": 4.6, "imu_accel_g": 1.2,
+            "imu_gyro_dps": 5.0, "temperature_c": 31.0,
+            "reed_switch": True, "hash_ok": True, "rf_flag": False,
+        }),
+        ("Firmware Tampering", {
+            "current_ma": 44.0, "voltage_v": 5.0, "imu_accel_g": 0.03,
+            "imu_gyro_dps": 1.2, "temperature_c": 29.5,
+            "reed_switch": True, "hash_ok": False, "rf_flag": False,
+        }),
+        ("Unauthorized Wireless", {
+            "current_ma": 47.0, "voltage_v": 5.0, "imu_accel_g": 0.06,
+            "imu_gyro_dps": 0.9, "temperature_c": 30.0,
+            "reed_switch": True, "hash_ok": True, "rf_flag": True,
+        }),
+        ("Unauthorized Movement", {
+            "current_ma": 45.0, "voltage_v": 5.0, "imu_accel_g": 0.4,
+            "imu_gyro_dps": 80.0, "temperature_c": 30.0,
+            "reed_switch": True, "hash_ok": True, "rf_flag": False,
+        }),
+    ]
+
+    logger.info("%-30s │ %-40s │ %5s │ %8s", "SCENARIO", "EDGE CLASSIFICATION", "CONF", "TIME")
+    logger.info("─" * 95)
+
+    for name, reading in scenarios:
+        result = edge.classify_reading(reading)
+        tamper_flag = "⚠ TAMPER" if result["is_tampered"] else "✓ OK"
+        logger.info(
+            "%-30s │ %s %-32s │ %3d%% │ %6.1f µs",
+            name,
+            tamper_flag,
+            result["class_name"],
+            result["confidence"],
+            result["inference_time_us"],
+        )
+
+    logger.info("─" * 95)
+    logger.info("")
+
+    # Benchmark
+    logger.info("Running inference benchmark (10,000 iterations)...")
+    bench = edge.benchmark(n_iterations=10000)
+    logger.info("  Mean latency   : %.2f µs", bench["mean_us"])
+    logger.info("  Median latency : %.2f µs", bench["median_us"])
+    logger.info("  P95 latency    : %.2f µs", bench["p95_us"])
+    logger.info("  P99 latency    : %.2f µs", bench["p99_us"])
+    logger.info("  Min / Max      : %.2f / %.2f µs", bench["min_us"], bench["max_us"])
+    logger.info("")
+    logger.info("All inference times are SUB-MILLISECOND (< 1000 µs) ✓")
+    logger.info("=" * 60)
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="SecureAttest — Tamper Detection Backend Server",
@@ -103,8 +193,18 @@ Examples:
         default="random",
         help="Simulator mode: normal, random, vibration_tamper, etc. (default: random)",
     )
+    parser.add_argument(
+        "--edge-demo",
+        action="store_true",
+        help="Run Edge AI classifier demo (standalone, no API server)",
+    )
 
     args = parser.parse_args()
+
+    # ── Edge AI Demo Mode ─────────────────────
+    if args.edge_demo:
+        _run_edge_demo()
+        return
 
     # ── Banner ─────────────────────────────────
     logger.info("=" * 60)

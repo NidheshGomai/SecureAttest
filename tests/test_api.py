@@ -206,3 +206,59 @@ class TestPagination:
         response = client.get(f"/api/v1/events?device_id={unique_device}&limit=2&offset=2")
         data = response.json()
         assert len(data["events"]) == 2
+
+
+# ─────────────────────────────────────────────
+#  Edge AI API Tests
+# ─────────────────────────────────────────────
+class TestEdgeAPI:
+    """Tests for the Edge AI API endpoints."""
+
+    def test_edge_classify_endpoint(self, client):
+        """POST /api/v1/edge/classify returns edge classification."""
+        reading = {
+            "device_id": "fuel_dispenser_001",
+            "current_ma": 220.0,
+            "imu_accel_g": 1.2,
+            "imu_gyro_dps": 5.0,
+            "voltage_v": 4.6,
+            "reed_switch": True,
+            "hash_ok": True,
+            "rf_flag": False,
+        }
+        response = client.post("/api/v1/edge/classify", json=reading)
+        # Edge classifier may not be loaded in test env — accept 200 or 503
+        if response.status_code == 200:
+            data = response.json()
+            assert "edge_ai" in data
+            assert "full_classifier" in data
+            assert "agreement" in data
+            assert "class_name" in data["edge_ai"]
+            assert "inference_time_us" in data["edge_ai"]
+            assert data["edge_ai"]["offline_capable"] is True
+        else:
+            assert response.status_code == 503
+
+    def test_edge_device_endpoint(self, client):
+        """GET /api/v1/edge/{device_id} returns edge classification for latest event."""
+        # First inject a reading
+        client.post("/api/v1/readings", json={
+            "device_id": "edge_test_device",
+            "current_ma": 45.0,
+            "imu_accel_g": 0.05,
+            "imu_gyro_dps": 1.0,
+            "voltage_v": 5.0,
+            "reed_switch": True,
+            "hash_ok": True,
+            "rf_flag": False,
+        })
+
+        response = client.get("/api/v1/edge/edge_test_device")
+        # Edge classifier may not be loaded in test env — accept 200 or 503
+        if response.status_code == 200:
+            data = response.json()
+            assert data["device_id"] == "edge_test_device"
+            assert "edge_ai" in data
+            assert "backend_classification" in data
+        else:
+            assert response.status_code == 503
